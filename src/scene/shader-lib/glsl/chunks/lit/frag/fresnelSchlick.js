@@ -18,9 +18,10 @@ vec3 getFresnel(
     float fresnel = pow5(1.0 - saturate(cosTheta));
     float glossSq = gloss * gloss;
 
-    // Scale gloss contribution by specularity intensity to ensure F90 approaches 0 when F0 is 0
-    float specIntensity = max(specularity.r, max(specularity.g, specularity.b));
-    vec3 ret = specularity + (max(vec3(glossSq * specIntensity), specularity) - specularity) * fresnel;
+    // F90 is 1 for any dielectric F0 (>= ~0.02 summed over rgb) and falls to F0 as F0 reaches 0,
+    // so a black specular map gives no reflection at any angle
+    vec3 f90 = max(specularity, vec3(glossSq * saturate(dot(specularity, vec3(50.0 * 0.33)))));
+    vec3 ret = specularity + (f90 - specularity) * fresnel;
 
 #if defined(LIT_IRIDESCENCE)
     return mix(ret, iridescenceFresnel, iridescenceIntensity);
